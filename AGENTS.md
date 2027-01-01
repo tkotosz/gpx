@@ -9,6 +9,8 @@
 | `src/cli.ts`     | The `gpx` command: reads the arguments and the files                    |
 | `src/view.ts`    | `gpx view`: writes the route, opens a window                            |
 | `src/details.ts` | `gpx details` and `gpx pois`: what they tell, as data and as text       |
+| `src/check.ts`   | `gpx check`: what is found, and the types Garmin and Ride with GPS know |
+| `src/join.ts`    | `gpx join`: thinning, joining, and writing GPX                          |
 | `src/gpx.ts`     | Reads GPX                                                               |
 | `src/kinds.ts`   | The kinds of waypoints, and every name they have in files               |
 | `src/pages.ts`   | How the command hands a route to the page                               |
@@ -27,3 +29,7 @@
   needs an icon in `src/viewer/icons.ts`; the type check says so.
 - Where a route goes there and back, a waypoint is passed twice. `placesAlong` then takes the pass that
   keeps the order of the file.
+- `gpx check` knows Garmin's course point names from its FIT SDK. Names of one word are confirmed by
+  imports into Garmin Connect; how those of several words must be written in a GPX is not.
+- `gpx join` keeps the whole step a waypoint lies on. Garmin leaves out a waypoint that is not exactly on
+  the track, so thinning must not move the line away from it.

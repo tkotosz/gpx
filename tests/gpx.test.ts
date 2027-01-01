@@ -8,13 +8,14 @@ test('reads the pieces of a track, its name and the waypoints', () => {
     gpx(`<metadata><author><name>Nobody</name></author></metadata>
       <wpt lat="10.5" lon="20.5"><name>Well &amp; bench</name><desc><![CDATA[Cold <water>]]></desc>
         <cmt>water</cmt><sym>Drinking Water</sym><type>spring</type></wpt>
-      <trk><name>Invented loop</name>
+      <trk><name>Invented loop</name><type>cycling</type>
         <trkseg><trkpt lat="10" lon="20"><ele>100.5</ele></trkpt><trkpt lon='20.1' lat='10.1'/></trkseg>
         <trkseg><trkpt lat="11" lon="21"><ele>1</ele></trkpt><trkpt lat="11.1" lon="21.1"><ele>-2</ele></trkpt></trkseg>
       </trk>`),
   );
   expect(result).toEqual({
     name: 'Invented loop',
+    activity: 'cycling',
     segments: [
       [[20, 10, 100.5], [20.1, 10.1, null]],
       [[21, 11, 1], [21.1, 11.1, -2]],

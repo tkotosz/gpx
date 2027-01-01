@@ -37,7 +37,7 @@ function numbersOf(gpx: Gpx, route: Route | null): [name: string, value: string]
   return numbers;
 }
 
-const NOTHING: Gpx = { name: null, segments: [], waypoints: [], recorded: null };
+const NOTHING: Gpx = { name: null, activity: null, segments: [], waypoints: [], recorded: null };
 let map: RouteMap | null = null;
 
 /** Shows a route in place of the one before, or an empty map. */

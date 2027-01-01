@@ -8,10 +8,26 @@ route without uploading it anywhere.
     gpx view a.gpx b.gpx    # a map for each, in a window of its own
     gpx details route.gpx   # distance, climbing and a list of the waypoints
     gpx pois route.gpx      # the waypoints with their descriptions
+    gpx check day-*.gpx     # what Garmin or Ride with GPS would not show as meant
+    gpx join -o trip.gpx day-1.gpx day-2.gpx   # the days of a trip in one file
     open route.gpx          # the same as gpx view, as is a double-click
 
-`details` and `pois` take several files, and `--json` for everything in them as data. Waypoints are in
-route order, each with its distance from the start.
+`details`, `pois` and `check` take several files, and `--json` for everything as data. Waypoints are in
+route order, each with its distance from the start and the climbing up to it.
+
+## Checking
+
+`gpx check` finds waypoints beside the track, which Garmin leaves out, and waypoint types that Garmin
+Connect (`<type>`) or Ride with GPS (`<cmt>`) does not know. It also points at what may be a mistake: a
+long straight line, an interrupted track, a day that does not start where the one before ended. It
+changes nothing, and ends with 1 when there is a problem.
+
+## Joining
+
+`gpx join` puts the files into one line, in the order given, and thins it: it stays within 5 m of the
+original, and 2 m in elevation. Every waypoint says which day it is from, and one that is on two days is
+kept once. `--without water,food,"bike shop"` leaves out kinds of waypoints, `--route-only` all of them.
+With one file it does the same for that one. A file that exists is never replaced.
 
 ## The window
 

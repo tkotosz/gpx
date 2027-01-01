@@ -1,7 +1,7 @@
 import { kilometers, meters } from './format.ts';
 import type { Gpx } from './gpx.ts';
 import { kindOf, type Kind } from './kinds.ts';
-import { buildRoute, placesAlong, totalsOf } from './route.ts';
+import { buildRoute, climbingOf, placesAlong, totalsOf, valueAt } from './route.ts';
 
 /** What `gpx details` tells about a file, and the shape of its --json. Lengths and heights are in meters. */
 export type Details = {
@@ -22,6 +22,12 @@ export type Details = {
     /** How far along the route its nearest place is, and how far the waypoint is from there. */
     distance: number | null;
     away: number | null;
+    /** Climbed from the start to there. */
+    ascent: number | null;
+    /** What the file itself says about the kind of place. */
+    cmt: string;
+    sym: string;
+    type: string;
   }[];
 };
 
@@ -31,12 +37,15 @@ const BESIDE = 50;
 export function detailsOf(file: string, gpx: Gpx): Details {
   const route = gpx.segments.length > 0 ? buildRoute(gpx.segments) : null;
   const totals = route && totalsOf(route);
+  const climbing = route && climbingOf(route);
   const { ascent = null, descent = null, highest = null, lowest = null } = totals?.climb ?? {};
   const places = route ? placesAlong(route, gpx.waypoints) : [];
   const waypoints = gpx.waypoints.map((waypoint, i) => {
     const { name, description, lat, lon } = waypoint;
     const { distance = null, away = null } = places[i] ?? {};
-    return { name, kind: kindOf(waypoint), description, lat, lon, distance, away };
+    const climbed = route && climbing && distance !== null ? valueAt(route.distances, climbing.ascents, distance) : null;
+    const { comment: cmt, symbol: sym, type } = waypoint;
+    return { name, kind: kindOf(waypoint), description, lat, lon, distance, away, ascent: climbed, cmt, sym, type };
   });
   // without a route all distances are null, and the order of the file stays
   waypoints.sort((a, b) => (a.distance ?? 0) - (b.distance ?? 0));
@@ -58,7 +67,7 @@ export function detailsOf(file: string, gpx: Gpx): Details {
 }
 
 /** Names come from the file: no line breaks, and nothing that a terminal would take as a command. */
-const oneLine = (text: string) => text.replace(/\p{Cc}+/gu, ' ').trim();
+export const oneLine = (text: string) => text.replace(/\p{Cc}+/gu, ' ').trim();
 
 function nameOf({ name, away }: Details['waypoints'][number]): string {
   return oneLine(name) + (away !== null && away >= BESIDE ? ` (${meters(away)} from the route)` : '');
@@ -99,13 +108,18 @@ export function detailsText(details: Details): string {
   if (waypoints.length > 0) {
     const columns = waypoints.map((waypoint) => ({
       at: waypoint.distance === null ? '' : kilometers(waypoint.distance),
+      climbed: waypoint.ascent === null ? '' : `+${meters(waypoint.ascent)}`,
       kind: waypoint.kind ?? '-',
       name: nameOf(waypoint),
     }));
-    const widthOf = (column: 'at' | 'kind') => Math.max(...columns.map((row) => row[column].length));
-    const [at, kind] = [widthOf('at'), widthOf('kind')];
-    lines.push('', `Waypoints (${waypoints.length})`);
-    for (const row of columns) lines.push(`  ${row.at.padStart(at)}  ${row.kind.padEnd(kind)}  ${row.name}`.trimEnd());
+    const widthOf = (column: 'at' | 'climbed' | 'kind') => Math.max(...columns.map((row) => row[column].length));
+    const [at, climbed, kind] = [widthOf('at'), widthOf('climbed'), widthOf('kind')];
+    lines.push('', `Waypoints (${waypoints.length})${climbed > 0 ? ', with the climbing up to each' : ''}`);
+    for (const row of columns) {
+      // without a route, or without elevation, there is no column for it
+      const numbers = [row.at.padStart(at), row.climbed.padStart(climbed)].filter((cell) => cell !== '');
+      lines.push(`  ${[...numbers, row.kind.padEnd(kind), row.name].join('  ')}`.trimEnd());
+    }
   }
   return lines.join('\n');
 }

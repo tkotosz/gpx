@@ -12,6 +12,8 @@ export type Waypoint = {
 };
 export type Gpx = {
   name: string | null;
+  /** What the track is for, such as "cycling", as the file says it. */
+  activity: string | null;
   /** The pieces of the line. Between two pieces nothing is drawn or measured. */
   segments: Point[][];
   waypoints: Waypoint[];
@@ -89,12 +91,12 @@ function recordedIn(xml: string): Gpx['recorded'] {
   return from && to && Date.parse(to) > Date.parse(from) ? { from, to } : null;
 }
 
-/** The first name given by the track, the route or the file, before any point's own name. */
-function nameOf(xml: string): string | null {
-  for (const tag of ['trk', 'rte', 'metadata']) {
-    for (const { content } of elements(xml, tag)) {
-      const name = textOf(content.split(/<(?:[\w.-]+:)?(?:trkseg|rtept|author)\b/)[0]!, 'name');
-      if (name) return name;
+/** The text of the first `tag` that the file, its track or its route has, and not one of their points. */
+function headOf(xml: string, tag: string, parents: string[]): string | null {
+  for (const parent of parents) {
+    for (const { content } of elements(xml, parent)) {
+      const text = textOf(content.split(/<(?:[\w.-]+:)?(?:trkseg|rtept|author)\b/)[0]!, tag);
+      if (text) return text;
     }
   }
   return null;
@@ -131,5 +133,11 @@ export function parseGpx(text: string): Gpx {
   if (segments.length === 0 && waypoints.length === 0) {
     throw new GpxError('This GPX file has no track, route or waypoints.');
   }
-  return { name: nameOf(xml), segments, waypoints, recorded: recordedIn(xml) };
+  return {
+    name: headOf(xml, 'name', ['trk', 'rte', 'metadata']),
+    activity: headOf(xml, 'type', ['trk', 'rte']),
+    segments,
+    waypoints,
+    recorded: recordedIn(xml),
+  };
 }
