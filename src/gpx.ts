@@ -28,7 +28,8 @@ export class GpxError extends Error {}
 
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
 
-function decodeText(raw: string): string {
+/** The text an element holds, with its entities and CDATA sections read. */
+export function decodeText(raw: string): string {
   return raw
     .split(/(<!\[CDATA\[[\s\S]*?\]\]>)/)
     .map((part) =>

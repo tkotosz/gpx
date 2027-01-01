@@ -71,6 +71,7 @@ export const ICONS: Record<Kind, Icon> = {
   tunnel: { shape: mdiTunnel, group: 'danger' },
   hospital: { shape: mdiMedicalBag, group: 'danger' },
   control: { shape: mdiFlag, group: 'other' },
+  flag: { shape: mdiFlag, group: 'other' },
   'bike shop': { shape: mdiWrench, group: 'other' },
   'bike parking': { shape: mdiBicycle, group: 'other' },
   parking: { shape: mdiParking, group: 'other' },

@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-import { readFile, writeFile } from 'node:fs/promises';
+import { chmod, readFile, realpath, rename, stat, writeFile } from 'node:fs/promises';
 import { basename } from 'node:path';
 import { parseArgs } from 'node:util';
-import { check, checkConnection, findingsText, type Finding } from './check.ts';
-import { detailsOf, detailsText, poisText, type Details } from './details.ts';
+import { check, checkConnection, counted, findingsText, type Finding } from './check.ts';
+import { detailsOf, detailsText, oneLine, poisText, type Details } from './details.ts';
+import { fixTypes } from './fix.ts';
 import { kilometers } from './format.ts';
 import { parseGpx } from './gpx.ts';
 import { gpxText, join, type Day } from './join.ts';
@@ -16,10 +17,13 @@ const USAGE = `Usage:
   gpx details [--json] <file.gpx>...  prints distance, climbing and a list of the waypoints
   gpx pois [--json] <file.gpx>...     prints the waypoints with their descriptions
   gpx check [--json] <file.gpx>...    looks for what Garmin or Ride with GPS would not show as meant
+  gpx fix [--overwrite] <file.gpx>... gives waypoints the types that Garmin and Ride with GPS know
   gpx join -o <new.gpx> <file.gpx>... puts the days of a trip into one new file
 
 Waypoints are in route order. --json prints everything there is as data.
 gpx check takes the files as days that follow each other, and ends with 1 when there is a problem.
+
+gpx fix writes a copy, route-fixed.gpx for route.gpx, or with --overwrite the file itself.
 
 Options of gpx join:
   -o, --output <new.gpx>   the file to write; one that exists is never replaced
@@ -33,6 +37,7 @@ const OPTIONS: Record<string, string[]> = {
   details: ['json'],
   pois: ['json'],
   check: ['json'],
+  fix: ['overwrite'],
   join: ['output', 'name', 'without', 'route-only'],
 };
 
@@ -70,6 +75,7 @@ function readArguments() {
       allowPositionals: true,
       options: {
         json: { type: 'boolean' },
+        overwrite: { type: 'boolean' },
         output: { type: 'string', short: 'o' },
         name: { type: 'string' },
         without: { type: 'string' },
@@ -124,6 +130,40 @@ async function runCheck(files: string[], asJson: boolean): Promise<void> {
   if (all.some(({ findings }) => findings.some(({ level }) => level === 'problem'))) process.exitCode = 1;
 }
 
+/** Replaces a file in one step, so that it is never half written. */
+async function replaceFile(file: string, text: string): Promise<void> {
+  const target = await realpath(file);
+  const next = `${target}.new`;
+  await writeFile(next, text, { flag: 'wx' });
+  await chmod(next, (await stat(target)).mode);
+  await rename(next, target);
+}
+
+async function runFix(files: string[], overwrite: boolean): Promise<void> {
+  await forEach(files, async (file) => {
+    let text: string;
+    try {
+      // as it is written back, a character that cannot be read would be lost
+      text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(await readFile(file));
+    } catch (error) {
+      if (error instanceof TypeError) throw new Error('only files in UTF-8 can be changed');
+      throw error;
+    }
+    parseGpx(text);
+    const { text: fixed, waypoints, changed, unknown } = fixTypes(text);
+    const copy = `${file.replace(/\.gpx$/i, '')}-fixed.gpx`;
+    if (changed.length > 0) await (overwrite ? replaceFile(file, fixed) : writeFile(copy, fixed, { flag: 'wx' }));
+
+    const result = changed.length === 0 ? 'nothing to change' : `${changed.length} of ${waypoints} waypoints changed`;
+    console.log(`${basename(file)}: ${result}${changed.length > 0 && !overwrite ? `, in ${copy}` : ''}`);
+    for (const tag of ['type', 'cmt'] as const) {
+      const ofTag = changed.flat().filter((change) => change.tag === tag);
+      if (ofTag.length > 0) console.log(`  <${tag}>  ${counted(ofTag.map(({ from, to }) => `${from || 'none'} → ${to}`))}`);
+    }
+    if (unknown.length > 0) console.log(`  left as they are, of no known kind: ${unknown.map(oneLine).join('; ')}`);
+  });
+}
+
 async function runJoin(files: string[], output: string, name: string | undefined, without: Set<Kind>, routeOnly: boolean) {
   // all or nothing: an overview with a day missing would look complete
   const days = await Promise.all(files.map(readDay));
@@ -164,6 +204,8 @@ if (command === 'view') {
   await runDetails(files, (details) => poisText(details, width), values.json ?? false);
 } else if (command === 'check') {
   await runCheck(files, values.json ?? false);
+} else if (command === 'fix') {
+  await runFix(files, values.overwrite ?? false);
 } else if (command === 'join') {
   const { output = wrongUse('Which file should be written? Say it with -o.'), name, without } = values;
   const routeOnly = values['route-only'] ?? false;

@@ -27,7 +27,9 @@ const KINDS = [
   'caution, danger, alert, obstacle, steep incline, sharp curve, danger area, skull and crossbones',
   'tunnel',
   'hospital, first aid, medical facility, pharmacy',
-  'control, checkpoint, flag, start, stop, finish, segment start, segment end',
+  'control, checkpoint',
+  // a blue flag is what Garmin devices give any waypoint, so it tells nothing about the place
+  'flag, start, stop, finish, segment start, segment end',
   'bike shop, car repair',
   'bike parking, bikeshare, bike trail',
   'parking, parking area',

@@ -9,6 +9,7 @@ route without uploading it anywhere.
     gpx details route.gpx   # distance, climbing and a list of the waypoints
     gpx pois route.gpx      # the waypoints with their descriptions
     gpx check day-*.gpx     # what Garmin or Ride with GPS would not show as meant
+    gpx fix day-*.gpx       # gives waypoints the types both of them know
     gpx join -o trip.gpx day-1.gpx day-2.gpx   # the days of a trip in one file
     open route.gpx          # the same as gpx view, as is a double-click
 
@@ -21,6 +22,15 @@ route order, each with its distance from the start and the climbing up to it.
 Connect (`<type>`) or Ride with GPS (`<cmt>`) does not know. It also points at what may be a mistake: a
 long straight line, an interrupted track, a day that does not start where the one before ended. It
 changes nothing, and ends with 1 when there is a problem.
+
+## Fixing
+
+`gpx fix` gives each waypoint the type that Garmin Connect (`<type>`) and Ride with GPS (`<cmt>`) have for
+its kind: a `camping` becomes `campsite` for Garmin. Types they know already stay, and so does a comment
+someone wrote. Nothing else in the file changes. It writes a copy, `route-fixed.gpx` for `route.gpx`, and
+never replaces one that exists. `--overwrite` changes the file itself.
+
+Garmin has no type for some kinds, such as swimming and parking. Those become `generic`, a plain flag.
 
 ## Joining
 

@@ -1,31 +1,11 @@
 import { kilometers, meters } from './format.ts';
 import type { Gpx, Point, Waypoint } from './gpx.ts';
 import { oneLine } from './details.ts';
+import { GARMIN_TYPES, RIDE_WITH_GPS_TYPES } from './labels.ts';
 import { buildRoute, metersBetween, placesAlong, type Route } from './route.ts';
 
 /** A problem is something a device or service will not show as meant. A note may be just right: only look. */
 export type Finding = { level: 'problem' | 'note'; text: string };
-
-/** Garmin Connect reads these from <type>, by the names of its course points (from its FIT SDK). */
-const GARMIN_TYPES = new Set(
-  (
-    'generic summit valley water food danger left right straight first_aid fourth_category third_category ' +
-    'second_category first_category hors_category sprint left_fork right_fork middle_fork slight_left sharp_left ' +
-    'slight_right sharp_right u_turn segment_start segment_end campsite aid_station rest_area general_distance ' +
-    'service energy_gel sports_drink mile_marker checkpoint shelter meeting_spot overlook toilet shower gear ' +
-    'sharp_curve steep_incline tunnel bridge obstacle crossing store transition navaid transport alert info'
-  ).split(' '),
-);
-
-/** Ride with GPS reads these from <cmt> (ridewithgps.com/api/v1/doc/reference/points_of_interest). */
-const RIDE_WITH_GPS_TYPES = new Set(
-  (
-    'camping lodging parking food viewpoint restroom generic aid_station bar bike_shop bike_parking ' +
-    'convenience_store first_aid hospital rest_stop trailhead geocache water control winery start stop finish atm ' +
-    'caution coffee ferry gas library monument park segment_start segment_end shopping shower summit swimming ' +
-    'transit bikeshare'
-  ).split(' '),
-);
 
 /** Garmin leaves out a waypoint beside the line. This much is only rounding, in meters. */
 const ON_THE_LINE = 10;
@@ -36,7 +16,7 @@ const UNUSUAL = 15;
 const CONNECTED = 200;
 
 /** `water (3), tap (1)`, the most frequent first. */
-function counted(names: string[]): string {
+export function counted(names: string[]): string {
   const counts = new Map<string, number>();
   for (const name of names) counts.set(name, (counts.get(name) ?? 0) + 1);
   return [...counts]
