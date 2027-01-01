@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>GPX Preview</title>
+    <link rel="icon" href="data:image/svg+xml;base64,/*ICON*/" />
+    <style>
+      /*STYLES*/
+    </style>
+  </head>
+  <body>
+    <main>
+      <div id="map"></div>
+      <div id="styles" role="group" aria-label="Map style"></div>
+      <p id="notice" role="status" hidden></p>
+      <div id="empty" hidden>
+        <p>Drop a GPX file here to see it on the map.</p>
+        <button type="button" class="open">Open file…</button>
+      </div>
+    </main>
+    <section id="panel" hidden>
+      <header>
+        <h1></h1>
+        <dl id="totals"></dl>
+        <button type="button" class="open">Open file…</button>
+      </header>
+      <div id="profile"></div>
+    </section>
+    <input id="file" type="file" accept=".gpx,application/gpx+xml" hidden />
+    <script type="module">
+      /*SCRIPT*/
+    </script>
+  </body>
+</html>
