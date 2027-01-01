@@ -15,8 +15,9 @@ test('a file without a known Ride with GPS type uses the symbol, then the type',
 });
 
 test('flags of every color are the same, and unknown places have no kind', () => {
-  expect(kind('', 'Flag, Blue')).toBe('control');
-  expect(kind('', 'Flag, Green')).toBe('control');
+  expect(kind('', 'Flag, Blue')).toBe('flag');
+  expect(kind('', 'Flag, Green')).toBe('flag');
+  expect(kind('control', 'Flag, Blue')).toBe('control');
   expect(kind()).toBeNull();
 });
 
