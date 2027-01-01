@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { Point } from '../src/gpx.ts';
-import { buildRoute, directionAt, elevationAt, gradientAt, nearestTo, placesAlong, positionAt, totalsOf } from '../src/route.ts';
+import { buildRoute, climbingOf, directionAt, elevationAt, gradientAt, nearestTo, placesAlong, positionAt, totalsOf } from '../src/route.ts';
 
 /** One degree on the sphere's equator. */
 const DEGREE = 111195;
@@ -75,4 +75,14 @@ test('on a stretch there and back, the order of the list tells which pass is mea
   // the turning point is passed once
   expect(along(2000)).toEqual([2000]);
   expect(along()).toEqual([]);
+});
+
+test('knows the climbing up to each point', () => {
+  const { ascents, descents } = climbingOf(buildRoute([way([...climb, ...climb.toReversed().slice(1)])]))!;
+  expect(ascents[0]).toBe(0);
+  expect(ascents[5]).toBeCloseTo(50, 0);
+  // over the top, only the meters down grow
+  expect(ascents[15]).toBe(ascents[11]);
+  expect(descents[5]).toBe(0);
+  expect(descents[20]).toBeGreaterThan(descents[15]!);
 });

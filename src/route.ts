@@ -10,6 +10,9 @@ export type Route = {
   starts: Set<number>;
 };
 
+/** Meters climbed from the start to each point, and the meters gone down again. */
+export type Climbing = { ascents: Float64Array; descents: Float64Array };
+
 export type Totals = {
   distance: number;
   climb: { ascent: number; descent: number; highest: number; lowest: number } | null;
@@ -90,26 +93,36 @@ function smooth(elevations: Float64Array, distances: Float64Array): Float64Array
   });
 }
 
-export function totalsOf({ distances, elevations }: Route): Totals {
-  const distance = distances.at(-1) ?? 0;
-  if (!elevations) return { distance, climb: null };
-
-  let ascent = 0;
-  let descent = 0;
-  let highest = -Infinity;
-  let lowest = Infinity;
+export function climbingOf({ elevations }: Route): Climbing | null {
+  if (!elevations) return null;
+  const ascents = new Float64Array(elevations.length);
+  const descents = new Float64Array(elevations.length);
   // the elevation the next up or down is measured from: it follows only changes that are big enough
   let base = elevations[0]!;
-  for (const elevation of elevations) {
+  for (let i = 1; i < elevations.length; i++) {
+    const change = elevations[i]! - base;
+    const counts = Math.abs(change) >= SMALLEST_CLIMB;
+    ascents[i] = ascents[i - 1]! + (counts ? Math.max(0, change) : 0);
+    descents[i] = descents[i - 1]! + (counts ? Math.max(0, -change) : 0);
+    if (counts) base = elevations[i]!;
+  }
+  return { ascents, descents };
+}
+
+export function totalsOf(route: Route): Totals {
+  const distance = route.distances.at(-1) ?? 0;
+  const climbing = climbingOf(route);
+  if (!route.elevations || !climbing) return { distance, climb: null };
+  let highest = -Infinity;
+  let lowest = Infinity;
+  for (const elevation of route.elevations) {
     highest = Math.max(highest, elevation);
     lowest = Math.min(lowest, elevation);
-    const change = elevation - base;
-    if (Math.abs(change) < SMALLEST_CLIMB) continue;
-    if (change > 0) ascent += change;
-    else descent -= change;
-    base = elevation;
   }
-  return { distance, climb: { ascent, descent, highest, lowest } };
+  return {
+    distance,
+    climb: { ascent: climbing.ascents.at(-1)!, descent: climbing.descents.at(-1)!, highest, lowest },
+  };
 }
 
 /** The index of the last point at or before a distance, and never the very last point. */
@@ -124,7 +137,8 @@ export function indexBefore(distances: Float64Array, distance: number): number {
   return low;
 }
 
-function valueAt(distances: Float64Array, values: Float64Array, distance: number): number {
+/** A value known at each point, at any distance between them. */
+export function valueAt(distances: Float64Array, values: Float64Array, distance: number): number {
   const i = indexBefore(distances, distance);
   const step = distances[i + 1]! - distances[i]!;
   const part = step > 0 ? Math.min(1, Math.max(0, (distance - distances[i]!) / step)) : 0;

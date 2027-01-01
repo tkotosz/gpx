@@ -20,10 +20,10 @@ test('prints the numbers and the waypoints in route order', () => {
       'Ascent     100 m      Descent  0 m',
       'Highest    300 m      Lowest   200 m',
       '',
-      'Waypoints (3)',
-      '  2.5 km  water              Tap',
-      '  5.0 km  -                  Tree (222 m from the route)',
-      '  8.0 km  convenience store  Shop',
+      'Waypoints (3), with the climbing up to each',
+      '  2.5 km  +25 m  water              Tap',
+      '  5.0 km  +50 m  -                  Tree (222 m from the route)',
+      '  8.0 km  +80 m  convenience store  Shop',
     ].join('\n'),
   );
 });
@@ -40,7 +40,7 @@ test('a file with only waypoints keeps their order', () => {
   const only = parseGpx(`<gpx>${waypoint(2, 'Second', '')}${waypoint(1, 'First', '')}</gpx>`);
   const details = detailsOf('points.gpx', only);
   expect(details).toMatchObject({ distance: null, ascent: null });
-  expect(detailsText(details)).toBe('points.gpx\n\nWaypoints (2)\n    -  Second\n    -  First');
+  expect(detailsText(details)).toBe('points.gpx\n\nWaypoints (2)\n  -  Second\n  -  First');
 });
 
 test('a name cannot send commands to the terminal', () => {
